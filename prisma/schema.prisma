@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  passwordHash  String
+  name          String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  profile       UserProfile?
+  healthMetrics HealthMetric[]
+  reports       UploadedReport[]
+  mealLogs      MealLog[]
+  analyses      AnalysisReport[]
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  age         Int?
+  sex         String?
+  height      Float?
+  weight      Float?
+  conditions  String?
+  preferences String?
+  allergies   String?
+  avoidFoods  String?
+  goal        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HealthMetric {
+  id          String   @id @default(cuid())
+  userId      String
+  metricType  String
+  metricValue Float
+  unit        String?
+  recordedAt  DateTime
+  note        String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UploadedReport {
+  id         String   @id @default(cuid())
+  userId     String
+  fileName   String
+  fileType   String
+  fileUrl    String
+  uploadedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MealLog {
+  id        String            @id @default(cuid())
+  userId    String
+  mealType  String
+  eatenAt   DateTime
+  notes     String?
+  createdAt DateTime          @default(now())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     MealItem[]
+  symptom   SymptomFeedback?
+  reports   AnalysisReport[]
+}
+
+model MealItem {
+  id            String   @id @default(cuid())
+  mealLogId     String
+  foodName      String
+  category      String
+  amount        Float
+  unit          String
+  cookingMethod String?
+  notes         String?
+  mealLog       MealLog  @relation(fields: [mealLogId], references: [id], onDelete: Cascade)
+}
+
+model SymptomFeedback {
+  id             String   @id @default(cuid())
+  mealLogId      String   @unique
+  bloating       Int
+  abdominalPain  Int
+  nausea         Int
+  diarrhea       Int
+  constipation   Int
+  satiety        Int
+  energyLevel    Int
+  overallScore   Int
+  notes          String?
+  createdAt      DateTime @default(now())
+  mealLog        MealLog  @relation(fields: [mealLogId], references: [id], onDelete: Cascade)
+}
+
+model AnalysisReport {
+  id                 String   @id @default(cuid())
+  userId             String
+  mealLogId          String?
+  score              Int
+  riskTags           String
+  explanation        String
+  alternatives       String
+  nextMealSuggestion String
+  rawRuleOutput      String
+  rawAiOutput        String
+  createdAt          DateTime @default(now())
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealLog            MealLog? @relation(fields: [mealLogId], references: [id], onDelete: SetNull)
+}
